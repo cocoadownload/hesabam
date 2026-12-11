@@ -95,10 +95,59 @@
     return Number.isFinite(n) && n > 0 ? n : 0;
   };
 
-  // Setup wizard: DB driver port auto-switch & connection test
+  // Setup wizard: DB driver port auto-switch, mandatory connection test, and restore/fresh mode toggle
   const dbDriver = document.getElementById('db_driver');
   const dbPort = document.getElementById('db_port');
   const dbUser = document.getElementById('db_user');
+  const testDbBtn = document.getElementById('testDbBtn');
+  const testDbResult = document.getElementById('testDbResult');
+  const setupForm = document.getElementById('setupForm');
+  const setupSubmitBtn = document.getElementById('setupSubmitBtn');
+  const setupVerifyHint = document.getElementById('setupVerifyHint');
+  const dbExistingBox = document.getElementById('dbExistingBox');
+  const dbExistingSummary = document.getElementById('dbExistingSummary');
+  const adminSetupSection = document.getElementById('adminSetupSection');
+  const modeChoiceRadios = document.querySelectorAll('input[name="install_mode"]');
+  const adminRequiredIds = ['admin_name', 'admin_username', 'admin_password'];
+
+  let dbHasExistingData = false;
+
+  const syncInstallModeUI = () => {
+    const selectedMode = dbHasExistingData
+      ? (document.querySelector('input[name="install_mode"]:checked')?.value || 'restore')
+      : 'fresh';
+    const isRestore = dbHasExistingData && selectedMode === 'restore';
+
+    if (adminSetupSection) {
+      adminSetupSection.classList.toggle('hidden', isRestore);
+    }
+    adminRequiredIds.forEach((id) => {
+      const inp = document.getElementById(id);
+      if (inp) inp.required = !isRestore;
+    });
+    if (setupSubmitBtn) {
+      if (isRestore) {
+        setupSubmitBtn.textContent = 'بازگردانی اتصال دیتابیس و رفتن به صفحه ورود';
+      } else if (dbHasExistingData) {
+        setupSubmitBtn.textContent = 'حذف داده‌های قبلی، نصب مجدد و ورود';
+      } else {
+        setupSubmitBtn.textContent = 'نصب، ساخت جدول‌ها و ورود به حساب شخصی';
+      }
+    }
+  };
+
+  const resetDbVerification = () => {
+    dbHasExistingData = false;
+    if (setupSubmitBtn) setupSubmitBtn.disabled = true;
+    if (setupVerifyHint) setupVerifyHint.classList.remove('hidden');
+    if (dbExistingBox) dbExistingBox.classList.add('hidden');
+    if (testDbResult) {
+      testDbResult.textContent = '';
+      testDbResult.className = 'muted';
+    }
+    syncInstallModeUI();
+  };
+
   if (dbDriver && dbPort) {
     dbDriver.addEventListener('change', () => {
       if (dbDriver.value === 'pgsql') {
@@ -108,25 +157,64 @@
         if (dbPort.value === '5432' || dbPort.value === '') dbPort.value = '3306';
         if (dbUser && dbUser.value === 'postgres') dbUser.value = 'root';
       }
+      resetDbVerification();
     });
   }
 
-  const testDbBtn = document.getElementById('testDbBtn');
-  const testDbResult = document.getElementById('testDbResult');
-  const setupForm = document.getElementById('setupForm');
+  ['db_host', 'db_port', 'db_name', 'db_user', 'db_pass'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', resetDbVerification);
+  });
+
+  modeChoiceRadios.forEach((r) => r.addEventListener('change', syncInstallModeUI));
+  syncInstallModeUI();
+
   if (testDbBtn && setupForm && testDbResult) {
     testDbBtn.addEventListener('click', async () => {
       testDbResult.textContent = 'در حال بررسی اتصال...';
       testDbResult.className = 'muted';
+      if (setupSubmitBtn) setupSubmitBtn.disabled = true;
       const fd = new FormData(setupForm);
       try {
         const res = await fetch(`${basePath}/setup/test`, { method: 'POST', body: fd });
         const data = await res.json();
         testDbResult.textContent = data.message || '';
         testDbResult.className = data.ok ? 'badge badge-success' : 'badge badge-danger';
+        if (data.ok) {
+          dbHasExistingData = Boolean(data.has_data);
+          if (dbExistingBox) {
+            dbExistingBox.classList.toggle('hidden', !dbHasExistingData);
+          }
+          if (dbHasExistingData && dbExistingSummary) {
+            const usersText = typeof data.user_count === 'number' ? `${data.user_count.toLocaleString('fa-IR')} کاربر` : '';
+            const tablesText = typeof data.table_count === 'number' ? `${data.table_count.toLocaleString('fa-IR')} جدول` : '';
+            const details = [tablesText, usersText].filter(Boolean).join(' و ');
+            dbExistingSummary.textContent = `نرم‌افزار قبلاً روی این دیتابیس نصب شده است (${details}). بازگردانی انجام شود یا نصب مجدد؟`;
+            const restoreRadio = document.querySelector('input[name="install_mode"][value="restore"]');
+            const freshRadio = document.querySelector('input[name="install_mode"][value="fresh"]');
+            if (restoreRadio && freshRadio) {
+              if (data.has_users) {
+                restoreRadio.disabled = false;
+                restoreRadio.checked = true;
+              } else {
+                restoreRadio.disabled = true;
+                freshRadio.checked = true;
+              }
+            }
+          }
+          if (setupSubmitBtn) setupSubmitBtn.disabled = false;
+          if (setupVerifyHint) setupVerifyHint.classList.add('hidden');
+          syncInstallModeUI();
+        } else {
+          dbHasExistingData = false;
+          if (dbExistingBox) dbExistingBox.classList.add('hidden');
+          if (setupVerifyHint) setupVerifyHint.classList.remove('hidden');
+          syncInstallModeUI();
+        }
       } catch (err) {
         testDbResult.textContent = 'خطا در ارتباط با سرور';
         testDbResult.className = 'badge badge-danger';
+        if (setupSubmitBtn) setupSubmitBtn.disabled = true;
       }
     });
   }

@@ -36,6 +36,18 @@ use Hesabam\Support\Security;
             <p class="muted">نوع دیتابیس (MySQL یا PostgreSQL) را انتخاب کنید، اتصال را تست کنید و حساب کاربری خود را بسازید.</p>
         </div>
 
+        <?php if (isset($storageWritable) && !$storageWritable): ?>
+            <div class="alert alert-error">
+                پوشه <code>storage/</code> برای وب‌سرور قابل نوشتن نیست. پیش از نصب، دسترسی نوشتن روی پوشه <code>storage</code> را فعال کنید (مثلاً <code>chown -R www-data:www-data storage</code> یا <code>chmod -R 775 storage</code>).
+            </div>
+        <?php endif; ?>
+
+        <?php if (!empty($isReconfigure)): ?>
+            <div class="alert alert-warning">
+                حالت راه‌اندازی مجدد فعال است. ابتدا اتصال به دیتابیس را تست کنید؛ اگر دیتابیس دارای داده قبلی باشد می‌توانید فقط اتصال را بازگردانی کنید یا نصب جدید انجام دهید.
+            </div>
+        <?php endif; ?>
+
         <?php if (!empty($flashes)): ?>
             <?php foreach ($flashes as $flash): ?>
                 <div class="alert alert-<?= Security::e($flash['type']) ?>"><?= Security::e($flash['message']) ?></div>
@@ -81,9 +93,29 @@ use Hesabam\Support\Security;
                     <button type="button" id="testDbBtn" class="btn btn-outline">تست اتصال به دیتابیس</button>
                     <span id="testDbResult" class="muted"></span>
                 </div>
+
+                <div id="dbExistingBox" class="alert alert-warning hidden mt-sm">
+                    <p id="dbExistingSummary" class="mb-xs" style="margin-top:0"></p>
+                    <div class="stack-sm mt-xs">
+                        <label class="choice-card">
+                            <input type="radio" name="install_mode" value="restore" checked>
+                            <div>
+                                <strong>بازگردانی (حفظ اطلاعات قبلی)</strong>
+                                <div class="small muted">فقط اطلاعات ارتباط با دیتابیس جایگزین می‌شود و کاربران و حساب‌های قبلی دست‌نخورده باقی می‌مانند.</div>
+                            </div>
+                        </label>
+                        <label class="choice-card">
+                            <input type="radio" name="install_mode" value="fresh">
+                            <div>
+                                <strong>نصب مجدد (پاک کردن اطلاعات قبلی و ساخت جدید)</strong>
+                                <div class="small muted">تمام جدول‌ها و داده‌های قبلی حسابم در این دیتابیس حذف شده و از نو ساخته می‌شوند.</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
             </section>
 
-            <section class="fieldset">
+            <section class="fieldset" id="adminSetupSection">
                 <h2>۲. حساب کاربری اصلی (مدیر)</h2>
                 <div class="grid-2">
                     <div class="field">
@@ -92,7 +124,7 @@ use Hesabam\Support\Security;
                     </div>
                     <div class="field">
                         <label for="admin_username">نام کاربری</label>
-                        <input type="text" name="admin_username" id="admin_username" dir="ltr" value="admin" required>
+                        <input type="text" name="admin_username" id="admin_username" dir="ltr" value="admin" pattern="[a-zA-Z0-9_.-]{3,60}" required>
                     </div>
                     <div class="field">
                         <label for="admin_email">ایمیل (اختیاری)</label>
@@ -105,7 +137,10 @@ use Hesabam\Support\Security;
                 </div>
             </section>
 
-            <button type="submit" class="btn btn-primary btn-block">نصب، ساخت جدول‌ها و ورود به حساب شخصی</button>
+            <div class="stack-sm">
+                <button type="submit" id="setupSubmitBtn" class="btn btn-primary btn-block" disabled>نصب، ساخت جدول‌ها و ورود به حساب شخصی</button>
+                <p id="setupVerifyHint" class="hint" style="text-align:center;margin:0">ابتدا اتصال به دیتابیس را با دکمه «تست اتصال به دیتابیس» تایید کنید تا دکمه نصب فعال شود.</p>
+            </div>
         </form>
     </div>
 </div>

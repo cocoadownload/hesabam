@@ -182,6 +182,8 @@ $assertEq(true, is_int($retryAfter) && $retryAfter > 0 && $retryAfter <= 60, 'Ra
 Security::resetRateLimit($rlKey);
 $assertEq(null, Security::rateLimitRetryAfter($rlKey, 3, 60), 'Rate limiter resets cleanly');
 
+$assertEq(true, \Hesabam\Support\Env::isStorageWritable(), 'Env::isStorageWritable() returns true in writable test env');
+
 if ($failures > 0) {
     fwrite(STDERR, "\nTotal failures: {$failures}\n");
     exit(1);

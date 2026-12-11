@@ -15,6 +15,7 @@ storage/tmp/
 # Dependencies
 vendor/
 node_modules/
+composer.phar
 
 # AI assistants, agents, rules & knowledge graphs
 AGENTS.md

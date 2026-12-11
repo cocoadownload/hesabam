@@ -74,15 +74,23 @@ if ($path === '/setup/test' && $method === 'POST') {
     (new SetupController())->testConnection();
     exit;
 }
+if ($path === '/setup/reset' && $method === 'POST') {
+    (new SetupController())->requestReconfigure();
+    exit;
+}
 
-// Redirect to /setup only if not installed yet; otherwise fail closed with 503 on DB outage
-if (!Env::isInstalled() && (!Env::isDbConfigured() || !Connection::isSchemaReady())) {
+// Redirect to /setup if not installed yet or user requested reconfigure while DB is unreachable
+$allowReconfigure = !empty($_SESSION['_setup_reconfigure']) && !Connection::isSchemaReady();
+if ((!Env::isInstalled() || $allowReconfigure) && (!Env::isDbConfigured() || !Connection::isSchemaReady())) {
     Response::redirect('/setup');
 }
 if (!Env::isDbConfigured() || !Connection::isSchemaReady()) {
     http_response_code(503);
-    echo '<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><body style="font-family:sans-serif;padding:2rem;text-align:center"><h2>خطا در برقراری ارتباط با پایگاه داده</h2><p>لطفاً دقایقی دیگر دوباره تلاش کنید.</p></body></html>';
-    exit;
+    Response::view('db_error', [
+        'showDebug' => Env::bool('APP_DEBUG', false),
+        'dbError' => Connection::lastError(),
+        'hasLocalConfig' => is_file(Env::localConfigPath()),
+    ], null);
 }
 
 // Ensure incremental DB migrations (up to 003_tags_settings_invites) are applied

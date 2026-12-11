@@ -340,6 +340,19 @@ a:hover { text-decoration: underline; }
   text-decoration: none;
 }
 .btn:hover { text-decoration: none; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
+.choice-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.choice-card input { width: auto; margin-top: 4px; flex-shrink: 0; }
 .btn-primary { background: var(--primary); color: #fff; }
 .btn-primary:hover { background: var(--primary-dark); }
 .btn-outline { background: var(--surface); color: var(--text); border-color: var(--border); }

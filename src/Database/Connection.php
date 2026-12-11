@@ -97,14 +97,23 @@ final class Connection
         return $pdo;
     }
 
+    private static string $lastError = '';
+
     public static function isSchemaReady(?PDO $pdo = null): bool
     {
         try {
             $db = $pdo ?? self::get();
             $db->query('SELECT 1 FROM users LIMIT 1');
+            self::$lastError = '';
             return true;
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            self::$lastError = $e->getMessage();
             return false;
         }
+    }
+
+    public static function lastError(): string
+    {
+        return self::$lastError;
     }
 }

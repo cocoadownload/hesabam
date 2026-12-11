@@ -109,19 +109,48 @@ final class Env
         return self::bool('APP_INSTALLED', false) || (self::isDbConfigured() && is_file(self::localConfigPath()));
     }
 
+    public static function isStorageWritable(): bool
+    {
+        $path = self::localConfigPath();
+        $dir = dirname($path);
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+        if (!is_dir($dir) || !is_writable($dir)) {
+            return false;
+        }
+        return !is_file($path) || is_writable($path);
+    }
+
     /**
      * @param array<string, mixed> $config
      */
     public static function writeLocalConfig(array $config): void
     {
-        $dir = dirname(self::localConfigPath());
-        if (!is_dir($dir)) {
-            mkdir($dir, 0755, true);
+        $path = self::localConfigPath();
+        $dir = dirname($path);
+        if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
+            throw new \RuntimeException("امکان ایجاد پوشه {$dir} وجود ندارد. دسترسی نوشتن روی پوشه storage را بررسی کنید.");
         }
+        if (!is_writable($dir) || (is_file($path) && !is_writable($path))) {
+            throw new \RuntimeException("فایل {$path} قابل نوشتن نیست. دسترسی نوشتن (chown www-data / chmod 775) روی پوشه storage را تنظیم کنید.");
+        }
+
         $export = var_export($config, true);
         $content = "<?php\n\ndeclare(strict_types=1);\n\nreturn {$export};\n";
-        file_put_contents(self::localConfigPath(), $content, LOCK_EX);
-        @chmod(self::localConfigPath(), 0640);
+        $written = @file_put_contents($path, $content, LOCK_EX);
+        if ($written === false) {
+            throw new \RuntimeException("خطا در ذخیره فایل تنظیمات ({$path}). دسترسی نوشتن وب‌سرور روی پوشه storage را بررسی کنید.");
+        }
+        @chmod($path, 0640);
+        clearstatcache(true, $path);
+        if (function_exists('opcache_invalidate')) {
+            @opcache_invalidate($path, true);
+        }
+        if (!is_file($path) || !is_readable($path)) {
+            throw new \RuntimeException("فایل تنظیمات ({$path}) پس از نوشتن قابل خواندن نیست.");
+        }
+
         foreach ($config as $k => $v) {
             self::$values[(string) $k] = $v;
         }

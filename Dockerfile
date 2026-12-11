@@ -25,4 +25,10 @@ RUN { \
 WORKDIR /var/www/html
 COPY . /var/www/html
 
-RUN mkdir -p /var/www/html/storage/ratelimit && chown -R www-data:www-data /var/www/html/storage
+RUN mkdir -p /var/www/html/storage/ratelimit \
+    && chown -R www-data:www-data /var/www/html/storage \
+    && cp /var/www/html/docker/entrypoint.sh /usr/local/bin/hesabam-entrypoint.sh \
+    && chmod +x /usr/local/bin/hesabam-entrypoint.sh
+
+ENTRYPOINT ["/usr/local/bin/hesabam-entrypoint.sh"]
+CMD ["apache2-foreground"]
