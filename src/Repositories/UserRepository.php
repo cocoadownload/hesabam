@@ -28,8 +28,12 @@ final class UserRepository
 
     public function findByLogin(string $login): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT * FROM users WHERE username = :u OR email = :e LIMIT 1');
-        $stmt->execute([':u' => $login, ':e' => $login]);
+        $clean = strtolower(trim($login));
+        if ($clean === '') {
+            return null;
+        }
+        $stmt = $this->pdo->prepare('SELECT * FROM users WHERE username = :u OR LOWER(email) = :e LIMIT 1');
+        $stmt->execute([':u' => $clean, ':e' => $clean]);
         $row = $stmt->fetch();
         return $row ?: null;
     }

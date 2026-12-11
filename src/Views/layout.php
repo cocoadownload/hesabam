@@ -26,6 +26,7 @@ $currentPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PH
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= Security::e(Response::url('/assets/css/app.css')) ?>">
+    <script>(function(){try{var t=localStorage.getItem('hesabam_theme');if(!t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches){t='dark';}if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','#0b1120');}}catch(e){}})();</script>
 </head>
 <body data-base-path="<?= Security::e(Response::basePath()) ?>">
 <header class="topbar">
@@ -39,14 +40,25 @@ $currentPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PH
             <a href="<?= Security::e(Response::url('/groups')) ?>" class="<?= str_starts_with($currentPath, '/groups') || str_starts_with($currentPath, '/companies') ? 'active' : '' ?>">گروه‌ها و دُنگی</a>
             <a href="<?= Security::e(Response::url('/settings')) ?>" class="<?= str_starts_with($currentPath, '/settings') || str_starts_with($currentPath, '/admin') ? 'active' : '' ?>">تنظیمات</a>
             <a href="<?= Security::e(Response::url('/profile')) ?>" class="<?= str_starts_with($currentPath, '/profile') ? 'active' : '' ?>">پروفایل</a>
+        </nav>
+        <div class="topbar-actions">
             <button type="button" id="pwaInstallBtn" class="btn btn-sm btn-ghost hidden">نصب اپ</button>
+            <button type="button" id="themeToggleBtn" class="theme-toggle-btn js-theme-toggle" aria-label="تغییر به حالت شب" aria-pressed="false" title="تغییر به حالت شب">
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                <span class="theme-toggle-label">شب</span>
+            </button>
             <?php if (isset($user)): ?>
+                <span class="topbar-divider" aria-hidden="true"></span>
                 <form method="post" action="<?= Security::e(Response::url('/logout')) ?>" class="inline-form">
                     <?= Security::csrfField() ?>
-                    <button type="submit" class="btn btn-sm btn-outline">خروج (<?= Security::e($user['name']) ?>)</button>
+                    <button type="submit" class="btn-logout" title="خروج از حساب کاربری (<?= Security::e($user['name']) ?>)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+                        <span>خروج</span>
+                    </button>
                 </form>
             <?php endif; ?>
-        </nav>
+        </div>
     </div>
 </header>
 

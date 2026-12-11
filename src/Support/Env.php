@@ -121,6 +121,7 @@ final class Env
         $export = var_export($config, true);
         $content = "<?php\n\ndeclare(strict_types=1);\n\nreturn {$export};\n";
         file_put_contents(self::localConfigPath(), $content, LOCK_EX);
+        @chmod(self::localConfigPath(), 0640);
         foreach ($config as $k => $v) {
             self::$values[(string) $k] = $v;
         }

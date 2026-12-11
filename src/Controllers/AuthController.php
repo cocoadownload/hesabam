@@ -53,12 +53,29 @@ final class AuthController
         $login = strtolower(trim((string) ($_POST['login'] ?? '')));
         $password = (string) ($_POST['password'] ?? '');
 
+        if ($login === '' || $password === '') {
+            Response::flash('error', 'نام کاربری و رمز عبور را وارد کنید.');
+            Response::redirect('/login');
+        }
+
+        $ip = Security::clientIp();
+        $ipKey = 'web_login_ip:' . $ip;
+        $userKey = 'web_login:' . $ip . ':' . $login;
+        if (Security::rateLimitRetryAfter($ipKey, 30, 600) !== null || Security::rateLimitRetryAfter($userKey, 10, 600) !== null) {
+            http_response_code(429);
+            Response::flash('error', 'تعداد تلاش‌های ناموفق بیش از حد مجاز بوده است. لطفاً چند دقیقه دیگر دوباره تلاش کنید.');
+            Response::redirect('/login');
+        }
+
         $user = (new UserRepository())->findByLogin($login);
         if (!$user || !Security::verifyPassword($password, (string) $user['password_hash'])) {
+            Security::hitRateLimit($ipKey, 600);
+            Security::hitRateLimit($userKey, 600);
             Response::flash('error', 'نام کاربری یا رمز عبور اشتباه است.');
             Response::redirect('/login');
         }
 
+        Security::resetRateLimit($userKey);
         Security::loginUser((int) $user['id']);
         if (((int) ($user['must_change_password'] ?? 0)) === 1) {
             Response::flash('error', 'ورود با رمز اولیه انجام شد. لطفاً نام کاربری دلخواه و رمز عبور جدید خود را تنظیم کنید.');
@@ -89,13 +106,20 @@ final class AuthController
             Response::redirect('/register');
         }
 
+        $regKey = 'web_reg:' . Security::clientIp();
+        if (Security::rateLimitRetryAfter($regKey, 15, 600) !== null) {
+            http_response_code(429);
+            Response::flash('error', 'درخواست‌های ثبت‌نام بیش از حد مجاز است. لطفاً دقایقی دیگر تلاش کنید.');
+            Response::redirect('/register');
+        }
+
         $regMode = (new SettingsRepository())->registrationMode();
         if ($regMode === 'disabled') {
             Response::flash('error', 'ثبت‌نام کاربران جدید توسط مدیر سیستم غیرفعال شده است.');
             Response::redirect('/register');
         }
 
-        $name = trim((string) ($_POST['name'] ?? ''));
+        $name = mb_substr(trim((string) ($_POST['name'] ?? '')), 0, 120);
         $username = strtolower(trim((string) ($_POST['username'] ?? '')));
         $email = strtolower(trim((string) ($_POST['email'] ?? '')));
         $password = (string) ($_POST['password'] ?? '');
@@ -103,6 +127,10 @@ final class AuthController
 
         if ($name === '' || !Security::isValidUsername($username)) {
             Response::flash('error', 'نام و نام کاربری معتبر (حداقل ۳ کاراکتر انگلیسی، عدد، نقطه یا خط تیره) وارد کنید.');
+            Response::redirect('/register');
+        }
+        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            Response::flash('error', 'فرمت ایمیل واردشده معتبر نیست.');
             Response::redirect('/register');
         }
         if (strlen($password) < 4 || $password !== $confirm) {
@@ -115,6 +143,7 @@ final class AuthController
         if ($regMode === 'invite_only') {
             $matchedInvite = $inviteRepo->findActiveMatch($username, $email);
             if ($matchedInvite === null) {
+                Security::hitRateLimit($regKey, 600);
                 Response::flash('error', 'ثبت‌نام فقط برای ایمیل یا نام کاربری‌هایی که مدیر از قبل اضافه کرده مجاز است.');
                 Response::redirect('/register');
             }
@@ -130,6 +159,7 @@ final class AuthController
             Response::redirect('/register');
         }
 
+        Security::hitRateLimit($regKey, 600);
         $uid = $repo->create($name, $username, $email ?: null, $password, false, false);
         if ($matchedInvite !== null) {
             $inviteRepo->markUsed((int) $matchedInvite['id'], $uid);
@@ -150,7 +180,8 @@ final class AuthController
     public function profile(): void
     {
         $user = self::requireUser(true);
-        $newToken = $_SESSION['_new_api_token'] ?? null;
+        $isSuperAdmin = ((int) ($user['is_super_admin'] ?? 0)) === 1;
+        $newToken = $isSuperAdmin ? ($_SESSION['_new_api_token'] ?? null) : null;
         unset($_SESSION['_new_api_token']);
 
         Response::view('profile', [
@@ -170,7 +201,7 @@ final class AuthController
         }
 
         $userId = (int) $user['id'];
-        $name = trim((string) ($_POST['name'] ?? (string) $user['name']));
+        $name = mb_substr(trim((string) ($_POST['name'] ?? (string) $user['name'])), 0, 120);
         $username = strtolower(trim((string) ($_POST['username'] ?? (string) $user['username'])));
         $email = strtolower(trim((string) ($_POST['email'] ?? '')));
         $newPassword = (string) ($_POST['new_password'] ?? '');
@@ -178,6 +209,10 @@ final class AuthController
 
         if ($name === '' || !Security::isValidUsername($username)) {
             Response::flash('error', 'نام و نام کاربری معتبر (حداقل ۳ کاراکتر انگلیسی، عدد، نقطه یا خط تیره) وارد کنید.');
+            Response::redirect('/profile');
+        }
+        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            Response::flash('error', 'فرمت ایمیل معتبر نیست.');
             Response::redirect('/profile');
         }
         if (strlen($newPassword) < 4 || $newPassword !== $confirm) {
@@ -200,6 +235,7 @@ final class AuthController
         }
 
         $repo->completeFirstLogin($userId, $name, $username, $email ?: null, $newPassword);
+        session_regenerate_id(true);
         Response::flash('success', 'اطلاعات حساب و رمز عبور جدید با موفقیت ذخیره شد. حالا می‌توانید از تمام بخش‌های برنامه استفاده کنید.');
         Response::redirect('/');
     }
@@ -213,12 +249,16 @@ final class AuthController
         }
 
         $userId = (int) $user['id'];
-        $name = trim((string) ($_POST['name'] ?? ''));
+        $name = mb_substr(trim((string) ($_POST['name'] ?? '')), 0, 120);
         $username = strtolower(trim((string) ($_POST['username'] ?? '')));
         $email = strtolower(trim((string) ($_POST['email'] ?? '')));
 
         if ($name === '' || !Security::isValidUsername($username)) {
             Response::flash('error', 'نام و نام کاربری معتبر (حداقل ۳ کاراکتر انگلیسی، عدد، نقطه یا خط تیره) وارد کنید.');
+            Response::redirect('/profile');
+        }
+        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            Response::flash('error', 'فرمت ایمیل معتبر نیست.');
             Response::redirect('/profile');
         }
 
@@ -266,6 +306,7 @@ final class AuthController
         }
 
         $repo->updatePassword((int) $user['id'], $next, true);
+        session_regenerate_id(true);
         Response::flash('success', 'رمز عبور با موفقیت تغییر یافت.');
         Response::redirect('/profile');
     }
@@ -273,12 +314,17 @@ final class AuthController
     public function createApiToken(): void
     {
         $user = self::requireUser();
+        if (((int) ($user['is_super_admin'] ?? 0)) !== 1) {
+            http_response_code(403);
+            Response::flash('error', 'فقط مدیر سیستم امکان ساخت توکن API دارد.');
+            Response::redirect('/profile');
+        }
         if (!Security::verifyCsrf($_POST['_csrf'] ?? null)) {
             Response::flash('error', 'توکن امنیتی نامعتبر است.');
             Response::redirect('/profile');
         }
 
-        $device = trim((string) ($_POST['device_name'] ?? 'mobile-app'));
+        $device = mb_substr(trim((string) ($_POST['device_name'] ?? 'mobile-app')), 0, 100) ?: 'mobile-app';
         $token = (new TokenRepository())->issue((int) $user['id'], $device);
         $_SESSION['_new_api_token'] = $token;
         Response::flash('success', 'توکن API جدید ساخته شد. آن را در جای امن ذخیره کنید.');

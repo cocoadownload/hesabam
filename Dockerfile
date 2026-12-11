@@ -25,4 +25,4 @@ RUN { \
 WORKDIR /var/www/html
 COPY . /var/www/html
 
-RUN mkdir -p /var/www/html/storage && chown -R www-data:www-data /var/www/html/storage
+RUN mkdir -p /var/www/html/storage/ratelimit && chown -R www-data:www-data /var/www/html/storage

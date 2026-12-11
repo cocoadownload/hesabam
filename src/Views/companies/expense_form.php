@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Hesabam\Support\Jalali;
 use Hesabam\Support\Response;
 use Hesabam\Support\Security;
 
@@ -78,7 +79,7 @@ $defaultDate = ($company['calendar'] ?? 'jalali') === 'gregorian' ? $todayGregor
             </div>
 
             <div id="modeSharedFund" class="mt-sm hidden">
-                <p class="muted">کل مبلغ از موجودی <strong>حساب مشترک</strong> کسر می‌شود و سهم بین افراد انتخاب‌شده تقسیم می‌گردد.</p>
+                <p class="muted">کل مبلغ از موجودی <strong>حساب مشترک</strong> کسر می‌شود و به‌طور مساوی بین تمام اعضای گروه تقسیم می‌گردد.</p>
             </div>
 
             <div id="modeMulti" class="mt-sm hidden">
@@ -102,17 +103,7 @@ $defaultDate = ($company['calendar'] ?? 'jalali') === 'gregorian' ? $todayGregor
             </div>
         </fieldset>
 
-        <fieldset class="fieldset">
-            <legend>این خرید بین چه کسانی تقسیم شود؟ (تقسیم مساوی)</legend>
-            <div class="checkbox-grid">
-                <?php foreach ($members as $m): ?>
-                    <label class="check-pill">
-                        <input type="checkbox" name="participants[]" value="<?= (int) $m['id'] ?>" checked>
-                        <span><?= Security::e($m['name']) ?></span>
-                    </label>
-                <?php endforeach; ?>
-            </div>
-        </fieldset>
+        <p class="muted small">سهم این هزینه به‌صورت خودکار و مساوی بین تمام اعضای فعلی گروه (<?= Jalali::toPersianDigits(count($members)) ?> نفر) محاسبه می‌شود.</p>
 
         <div class="field">
             <label for="notes">توضیحات / جزئیات خرید (اختیاری)</label>

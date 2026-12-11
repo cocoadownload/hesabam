@@ -1,6 +1,53 @@
 (() => {
   const basePath = (document.body?.dataset.basePath || '').replace(/\/$/, '');
 
+  // Dark / Light mode toggle
+  const THEME_KEY = 'hesabam_theme';
+  const themeButtons = document.querySelectorAll('.js-theme-toggle');
+  const applyTheme = (theme, persist = false) => {
+    const isDark = theme === 'dark';
+    if (isDark) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', isDark ? '#0b1120' : '#0f766e');
+    }
+    themeButtons.forEach((btn) => {
+      btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+      const label = isDark ? 'تغییر به حالت روز' : 'تغییر به حالت شب';
+      btn.setAttribute('title', label);
+      btn.setAttribute('aria-label', label);
+      const txt = btn.querySelector('.theme-toggle-label');
+      if (txt) txt.textContent = isDark ? 'روز' : 'شب';
+    });
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      } catch (_) {}
+    }
+  };
+
+  let initialTheme = 'light';
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'dark' || saved === 'light') {
+      initialTheme = saved;
+    } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      initialTheme = 'dark';
+    }
+  } catch (_) {}
+  applyTheme(initialTheme, false);
+
+  themeButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(next, true);
+    });
+  });
+
   // Register PWA Service Worker
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register(`${basePath}/sw.js`).catch(() => {});
@@ -110,7 +157,7 @@
       multiInputs.forEach((inp) => { paid += parseAmount(inp.value); });
       const diff = total - paid;
       multiRemaining.textContent = diff.toLocaleString('fa-IR');
-      multiRemaining.style.color = diff === 0 ? '#15803d' : '#b91c1c';
+      multiRemaining.style.color = diff === 0 ? 'var(--success)' : 'var(--danger)';
     };
     totalInput.addEventListener('input', updateRemaining);
     multiInputs.forEach((inp) => inp.addEventListener('input', updateRemaining));

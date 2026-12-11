@@ -45,8 +45,8 @@ final class DepositController
         $toUserId = $targetType === 'person' ? (int) ($_POST['to_user_id'] ?? 0) : null;
         $amount = Jalali::parseAmount((string) ($_POST['amount'] ?? '0'));
         $depositDate = Jalali::parseToGregorian((string) ($_POST['deposit_date'] ?? ''), date('Y-m-d'));
-        $title = trim((string) ($_POST['title'] ?? ''));
-        $notes = trim((string) ($_POST['notes'] ?? ''));
+        $title = mb_substr(trim((string) ($_POST['title'] ?? '')), 0, 200);
+        $notes = mb_substr(trim((string) ($_POST['notes'] ?? '')), 0, 2000);
 
         if (!in_array($fromUserId, $validMemberIds, true)) {
             Response::flash('error', 'واریزکننده معتبر نیست.');

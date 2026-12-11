@@ -166,6 +166,22 @@ $assertEq('2026-12-11', Jalali::format('2026-12-11', 'gregorian', false, false),
 $assertEq('1,250 دلار', Jalali::formatMoney(1250, 'دلار', false), 'Custom currency with Latin digits');
 $assertEq(250, Jalali::parseAmount('۲۵۰ دلار'), 'Parse custom currency amount');
 
+// 8. Security & boundary hardening tests
+$assertEq(0, Jalali::parseAmount('99999999999999999999'), 'parseAmount rejects integer overflow');
+$assertEq(0, Jalali::parseAmount('-500'), 'parseAmount rejects negative numbers');
+
+$rlKey = 'unit_test_rl_' . bin2hex(random_bytes(4));
+Security::resetRateLimit($rlKey);
+$assertEq(null, Security::rateLimitRetryAfter($rlKey, 3, 60), 'Rate limiter initially allows');
+Security::hitRateLimit($rlKey, 60);
+Security::hitRateLimit($rlKey, 60);
+$assertEq(null, Security::rateLimitRetryAfter($rlKey, 3, 60), 'Rate limiter allows below threshold');
+Security::hitRateLimit($rlKey, 60);
+$retryAfter = Security::rateLimitRetryAfter($rlKey, 3, 60);
+$assertEq(true, is_int($retryAfter) && $retryAfter > 0 && $retryAfter <= 60, 'Rate limiter blocks at threshold with positive Retry-After');
+Security::resetRateLimit($rlKey);
+$assertEq(null, Security::rateLimitRetryAfter($rlKey, 3, 60), 'Rate limiter resets cleanly');
+
 if ($failures > 0) {
     fwrite(STDERR, "\nTotal failures: {$failures}\n");
     exit(1);

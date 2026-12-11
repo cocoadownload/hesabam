@@ -12,6 +12,7 @@
 storage/*.php
 storage/*.log
 storage/sessions
+storage/ratelimit
 storage/cache
 storage/tmp
 

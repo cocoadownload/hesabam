@@ -6,20 +6,21 @@ use Hesabam\Support\Response;
 use Hesabam\Support\Security;
 
 $isForced = !empty($mustChangePassword);
+$isSuperAdmin = ((int) ($user['is_super_admin'] ?? 0)) === 1;
 ?>
 <section class="page-head">
     <div>
         <h1>پروفایل و امنیت</h1>
         <p class="muted">
             <?= Security::e($user['name']) ?> (<span dir="ltr"><?= Security::e($user['username']) ?></span>)
-            <?php if (((int) ($user['is_super_admin'] ?? 0)) === 1): ?>
+            <?php if ($isSuperAdmin): ?>
                 • <span class="pill pill-type">مدیر سیستم</span>
             <?php endif; ?>
         </p>
     </div>
 </section>
 
-<?php if (!empty($newToken)): ?>
+<?php if ($isSuperAdmin && !empty($newToken)): ?>
     <div class="card alert-box mb-md">
         <h3>توکن جدید API برای اپلیکیشن موبایل</h3>
         <p class="muted">این توکن فقط یک بار نمایش داده می‌شود. آن را کپی و ذخیره کنید:</p>
@@ -109,18 +110,20 @@ $isForced = !empty($mustChangePassword);
         </div>
     </div>
 
-    <div class="card mt-sm" style="margin-top: 16px;">
-        <h2>توکن API (برای اپ موبایل آینده)</h2>
-        <p class="muted">اپ موبایل می‌تواند از مسیر <code>/api/v1/auth/login</code> یا <code>/api/v1/auth/register</code> و یا با هدر <code>Authorization: Bearer ...</code> متصل شود.</p>
-        <form method="post" action="<?= Security::e(Response::url('/profile/tokens')) ?>" class="grid-2 mt-sm">
-            <?= Security::csrfField() ?>
-            <div class="field">
-                <label for="device_name">نام دستگاه / کلاینت</label>
-                <input type="text" name="device_name" id="device_name" value="mobile-app" required>
-            </div>
-            <div class="field align-end">
-                <button type="submit" class="btn btn-outline">ساخت توکن جدید</button>
-            </div>
-        </form>
-    </div>
+    <?php if ($isSuperAdmin): ?>
+        <div class="card mt-sm" style="margin-top: 16px;">
+            <h2>توکن API (برای اپ موبایل آینده)</h2>
+            <p class="muted">این بخش فقط برای مدیر سیستم فعال است. اتصال با هدر <code>Authorization: Bearer ...</code> انجام می‌شود.</p>
+            <form method="post" action="<?= Security::e(Response::url('/profile/tokens')) ?>" class="grid-2 mt-sm">
+                <?= Security::csrfField() ?>
+                <div class="field">
+                    <label for="device_name">نام دستگاه / کلاینت</label>
+                    <input type="text" name="device_name" id="device_name" value="mobile-app" required>
+                </div>
+                <div class="field align-end">
+                    <button type="submit" class="btn btn-outline">ساخت توکن جدید</button>
+                </div>
+            </form>
+        </div>
+    <?php endif; ?>
 <?php endif; ?>

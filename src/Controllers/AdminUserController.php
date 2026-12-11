@@ -37,7 +37,7 @@ final class AdminUserController
             Response::redirect('/settings?tab=users');
         }
 
-        $name = trim((string) ($_POST['name'] ?? ''));
+        $name = mb_substr(trim((string) ($_POST['name'] ?? '')), 0, 120);
         $username = strtolower(trim((string) ($_POST['username'] ?? '')));
         $email = strtolower(trim((string) ($_POST['email'] ?? '')));
         $password = (string) ($_POST['password'] ?? '');
@@ -52,6 +52,10 @@ final class AdminUserController
         $repo = new UserRepository();
         if ($username !== '' && !Security::isValidUsername($username)) {
             Response::flash('error', 'نام کاربری باید شامل حروف انگلیسی، عدد، نقطه یا خط تیره (حداقل ۳ کاراکتر) باشد.');
+            Response::redirect('/settings?tab=users');
+        }
+        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            Response::flash('error', 'فرمت ایمیل معتبر نیست.');
             Response::redirect('/settings?tab=users');
         }
         if ($username !== '' && $repo->findByUsername($username) !== null) {
@@ -101,7 +105,7 @@ final class AdminUserController
             Response::redirect('/settings?tab=users');
         }
 
-        $name = trim((string) ($_POST['name'] ?? ''));
+        $name = mb_substr(trim((string) ($_POST['name'] ?? '')), 0, 120);
         $username = strtolower(trim((string) ($_POST['username'] ?? '')));
         $email = strtolower(trim((string) ($_POST['email'] ?? '')));
         $isSuperAdmin = isset($_POST['is_super_admin']);
@@ -112,6 +116,10 @@ final class AdminUserController
 
         if ($name === '' || !Security::isValidUsername($username)) {
             Response::flash('error', 'نام و نام کاربری معتبر وارد کنید.');
+            Response::redirect('/settings?tab=users');
+        }
+        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            Response::flash('error', 'فرمت ایمیل معتبر نیست.');
             Response::redirect('/settings?tab=users');
         }
 

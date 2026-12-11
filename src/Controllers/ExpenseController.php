@@ -37,8 +37,8 @@ final class ExpenseController
             Response::redirect("/companies/{$companyId}/expenses/create");
         }
 
-        $title = trim((string) ($_POST['title'] ?? ''));
-        $category = trim((string) ($_POST['category'] ?? 'عمومی')) ?: 'عمومی';
+        $title = mb_substr(trim((string) ($_POST['title'] ?? '')), 0, 200);
+        $category = mb_substr(trim((string) ($_POST['category'] ?? 'عمومی')) ?: 'عمومی', 0, 80);
         $totalAmount = Jalali::parseAmount((string) ($_POST['total_amount'] ?? '0'));
         $dateRaw = trim((string) ($_POST['expense_date'] ?? ''));
         $expenseDate = Jalali::parseToGregorian($dateRaw, date('Y-m-d'));
@@ -47,14 +47,14 @@ final class ExpenseController
 
         $members = (new CompanyRepository())->members($companyId);
         $validMemberIds = array_map(static fn(array $m): int => (int) $m['id'], $members);
+        $participantIds = $validMemberIds;
 
-        $participantIds = array_values(array_intersect(
-            $validMemberIds,
-            array_map('intval', (array) ($_POST['participants'] ?? []))
-        ));
-
-        if ($title === '' || $totalAmount <= 0 || $participantIds === []) {
-            Response::flash('error', 'عنوان، مبلغ معتبر و حداقل یک عضو سهیم در هزینه را انتخاب کنید.');
+        if ($participantIds === []) {
+            Response::flash('error', 'گروه باید حداقل یک عضو داشته باشد.');
+            Response::redirect("/companies/{$companyId}/expenses/create");
+        }
+        if ($title === '' || $totalAmount <= 0) {
+            Response::flash('error', 'عنوان و مبلغ معتبر خرید را وارد کنید.');
             Response::redirect("/companies/{$companyId}/expenses/create");
         }
 

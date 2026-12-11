@@ -281,7 +281,11 @@ final class Jalali
         if ($clean === '' || !is_numeric($clean)) {
             return 0;
         }
-        return (int) round((float) $clean);
+        $val = round((float) $clean);
+        if (!is_finite($val) || $val < 0 || $val > 100000000000000.0) {
+            return 0;
+        }
+        return (int) $val;
     }
 
     public static function formatMoney(int $amount, string $currency = 'تومان', bool $persianDigits = true): string

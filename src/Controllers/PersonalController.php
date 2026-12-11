@@ -138,8 +138,8 @@ final class PersonalController
             Response::redirect('/');
         }
 
-        $title = trim((string) ($_POST['title'] ?? ''));
-        $category = trim((string) ($_POST['category'] ?? 'روزمره')) ?: 'روزمره';
+        $title = mb_substr(trim((string) ($_POST['title'] ?? '')), 0, 200);
+        $category = mb_substr(trim((string) ($_POST['category'] ?? 'روزمره')) ?: 'روزمره', 0, 80);
         $amount = Jalali::parseAmount((string) ($_POST['amount'] ?? '0'));
         $expenseDate = Jalali::parseToGregorian((string) ($_POST['expense_date'] ?? ''), date('Y-m-d'));
         $notes = trim((string) ($_POST['notes'] ?? ''));

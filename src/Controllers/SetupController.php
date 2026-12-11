@@ -15,7 +15,7 @@ final class SetupController
 {
     public static function isLocked(): bool
     {
-        return Env::isInstalled() && Connection::isSchemaReady();
+        return Env::isInstalled() || (Env::isDbConfigured() && Connection::isSchemaReady());
     }
 
     public function show(): void

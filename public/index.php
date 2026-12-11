@@ -23,6 +23,13 @@ use Hesabam\Support\Security;
 
 Security::startSession();
 
+if (!headers_sent()) {
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: geolocation=(), camera=(), microphone=()');
+}
+
 $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
 $rawUri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
 $uriPath = (string) (parse_url($rawUri, PHP_URL_PATH) ?: '/');
@@ -43,7 +50,7 @@ if (str_starts_with($path, '/api/v1')) {
         Response::json(['ok' => true, 'service' => 'hesabam', 'version' => '1.0', 'installed' => $ready]);
     }
     if (!Env::isDbConfigured() || !Connection::isSchemaReady()) {
-        Response::json(['ok' => false, 'error' => 'Application not installed yet'], 503);
+        Response::json(['ok' => false, 'error' => 'Service unavailable'], 503);
     }
     if ((int) ($_SESSION['_schema_v'] ?? 0) < 3) {
         Migrator::migrate(Connection::get());
@@ -68,9 +75,14 @@ if ($path === '/setup/test' && $method === 'POST') {
     exit;
 }
 
-// Redirect to /setup if DB isn't configured or schema isn't migrated yet
-if (!Env::isDbConfigured() || !Connection::isSchemaReady()) {
+// Redirect to /setup only if not installed yet; otherwise fail closed with 503 on DB outage
+if (!Env::isInstalled() && (!Env::isDbConfigured() || !Connection::isSchemaReady())) {
     Response::redirect('/setup');
+}
+if (!Env::isDbConfigured() || !Connection::isSchemaReady()) {
+    http_response_code(503);
+    echo '<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><body style="font-family:sans-serif;padding:2rem;text-align:center"><h2>خطا در برقراری ارتباط با پایگاه داده</h2><p>لطفاً دقایقی دیگر دوباره تلاش کنید.</p></body></html>';
+    exit;
 }
 
 // Ensure incremental DB migrations (up to 003_tags_settings_invites) are applied
@@ -106,6 +118,8 @@ if ($path === '/profile') {
     $ctrl = new AuthController();
     if ($method === 'GET') {
         $ctrl->profile();
+    } else {
+        Response::redirect('/profile');
     }
     exit;
 }

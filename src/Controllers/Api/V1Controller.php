@@ -85,17 +85,17 @@ final class V1Controller
             }
             if ($method === 'POST') {
                 $body = $this->jsonBody();
-                $name = trim((string) ($body['name'] ?? ''));
+                $name = mb_substr(trim((string) ($body['name'] ?? '')), 0, 160);
                 $tags = CompanyRepository::normalizeTags((array) ($body['tags'] ?? []));
-                $groupType = trim((string) ($body['group_type'] ?? ''));
+                $groupType = mb_substr(trim((string) ($body['group_type'] ?? '')), 0, 60);
                 if ($tags === [] && $groupType !== '') {
                     $tags = [$groupType];
                 }
-                $primary = $tags[0] ?? 'گروه';
-                $description = isset($body['description']) ? trim((string) $body['description']) : null;
+                $primary = mb_substr($tags[0] ?? 'گروه', 0, 60);
+                $description = isset($body['description']) ? mb_substr(trim((string) $body['description']), 0, 2000) : null;
                 $userCur = (string) ($user['default_currency'] ?? 'تومان');
                 $userCal = ($user['default_calendar'] ?? 'jalali') === 'gregorian' ? 'gregorian' : 'jalali';
-                $currency = trim((string) ($body['currency'] ?? $userCur)) ?: $userCur;
+                $currency = mb_substr(trim((string) ($body['currency'] ?? $userCur)) ?: $userCur, 0, 30);
                 $calendar = ($body['calendar'] ?? $userCal) === 'gregorian' ? 'gregorian' : 'jalali';
                 if ($name === '') {
                     Response::json(['ok' => false, 'error' => 'name is required'], 422);
@@ -174,11 +174,11 @@ final class V1Controller
             }
             if ($method === 'POST') {
                 $body = $this->jsonBody();
-                $title = trim((string) ($body['title'] ?? ''));
-                $category = trim((string) ($body['category'] ?? 'روزمره')) ?: 'روزمره';
+                $title = mb_substr(trim((string) ($body['title'] ?? '')), 0, 200);
+                $category = mb_substr(trim((string) ($body['category'] ?? 'روزمره')) ?: 'روزمره', 0, 80);
                 $amount = Jalali::parseAmount((string) ($body['amount'] ?? '0'));
                 $date = Jalali::parseToGregorian((string) ($body['expense_date'] ?? ''), date('Y-m-d'));
-                $notes = isset($body['notes']) ? trim((string) $body['notes']) : null;
+                $notes = isset($body['notes']) ? mb_substr(trim((string) $body['notes']), 0, 2000) : null;
                 if ($title === '' || $amount <= 0) {
                     Response::json(['ok' => false, 'error' => 'title and positive amount are required'], 422);
                 }
@@ -200,13 +200,33 @@ final class V1Controller
         $body = $this->jsonBody();
         $login = strtolower(trim((string) ($body['login'] ?? '')));
         $password = (string) ($body['password'] ?? '');
-        $device = trim((string) ($body['device_name'] ?? 'mobile-app'));
+        $device = mb_substr(trim((string) ($body['device_name'] ?? 'mobile-app')), 0, 100) ?: 'mobile-app';
+
+        if ($login === '' || $password === '') {
+            Response::json(['ok' => false, 'error' => 'Login and password are required'], 422);
+        }
+
+        $ip = Security::clientIp();
+        $ipKey = 'api_login_ip:' . $ip;
+        $userKey = 'api_login:' . $ip . ':' . $login;
+        $retry = Security::rateLimitRetryAfter($userKey, 10, 600) ?? Security::rateLimitRetryAfter($ipKey, 30, 600);
+        if ($retry !== null) {
+            header('Retry-After: ' . $retry);
+            Response::json(['ok' => false, 'error' => 'Too many login attempts'], 429);
+        }
 
         $user = (new UserRepository())->findByLogin($login);
         if (!$user || !Security::verifyPassword($password, (string) $user['password_hash'])) {
+            Security::hitRateLimit($ipKey, 600);
+            Security::hitRateLimit($userKey, 600);
             Response::json(['ok' => false, 'error' => 'Invalid credentials'], 401);
         }
 
+        if (((int) ($user['must_change_password'] ?? 0)) === 1) {
+            Response::json(['ok' => false, 'error' => 'Initial PIN must be changed on web login first'], 403);
+        }
+
+        Security::resetRateLimit($userKey);
         $token = (new TokenRepository())->issue((int) $user['id'], $device);
         Response::json([
             'ok' => true,
@@ -217,7 +237,7 @@ final class V1Controller
                 'username' => $user['username'],
                 'email' => $user['email'],
                 'is_super_admin' => ((int) ($user['is_super_admin'] ?? 0)) === 1,
-                'must_change_password' => ((int) ($user['must_change_password'] ?? 0)) === 1,
+                'must_change_password' => false,
                 'default_currency' => $user['default_currency'] ?? 'تومان',
                 'default_calendar' => $user['default_calendar'] ?? 'jalali',
                 'number_digits' => $user['number_digits'] ?? 'persian',
@@ -227,20 +247,30 @@ final class V1Controller
 
     private function register(): never
     {
+        $regKey = 'api_reg:' . Security::clientIp();
+        $retry = Security::rateLimitRetryAfter($regKey, 15, 600);
+        if ($retry !== null) {
+            header('Retry-After: ' . $retry);
+            Response::json(['ok' => false, 'error' => 'Too many registration attempts'], 429);
+        }
+
         $regMode = (new SettingsRepository())->registrationMode();
         if ($regMode === 'disabled') {
             Response::json(['ok' => false, 'error' => 'Registration is disabled by administrator'], 403);
         }
 
         $body = $this->jsonBody();
-        $name = trim((string) ($body['name'] ?? ''));
+        $name = mb_substr(trim((string) ($body['name'] ?? '')), 0, 120);
         $username = strtolower(trim((string) ($body['username'] ?? '')));
         $email = strtolower(trim((string) ($body['email'] ?? '')));
         $password = (string) ($body['password'] ?? '');
-        $device = trim((string) ($body['device_name'] ?? 'mobile-app'));
+        $device = mb_substr(trim((string) ($body['device_name'] ?? 'mobile-app')), 0, 100) ?: 'mobile-app';
 
         if ($name === '' || !Security::isValidUsername($username)) {
             Response::json(['ok' => false, 'error' => 'Valid name and username (3-60 chars: a-z, 0-9, _, ., -) are required'], 422);
+        }
+        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            Response::json(['ok' => false, 'error' => 'Invalid email format'], 422);
         }
         if (strlen($password) < 4) {
             Response::json(['ok' => false, 'error' => 'Password must be at least 4 characters'], 422);
@@ -251,6 +281,7 @@ final class V1Controller
         if ($regMode === 'invite_only') {
             $matchedInvite = $inviteRepo->findActiveMatch($username, $email);
             if ($matchedInvite === null) {
+                Security::hitRateLimit($regKey, 600);
                 Response::json(['ok' => false, 'error' => 'Registration is restricted to admin-approved emails or usernames'], 403);
             }
         }
@@ -263,6 +294,7 @@ final class V1Controller
             Response::json(['ok' => false, 'error' => 'Email already registered'], 409);
         }
 
+        Security::hitRateLimit($regKey, 600);
         $uid = $repo->create($name, $username, $email ?: null, $password, false, false);
         if ($matchedInvite !== null) {
             $inviteRepo->markUsed((int) $matchedInvite['id'], $uid);
@@ -292,6 +324,9 @@ final class V1Controller
         if ($bearer !== null) {
             $user = (new TokenRepository())->findUserByPlainToken($bearer);
             if ($user) {
+                if (((int) ($user['must_change_password'] ?? 0)) === 1) {
+                    Response::json(['ok' => false, 'error' => 'Password change required before API access'], 403);
+                }
                 return $user;
             }
             Response::json(['ok' => false, 'error' => 'Invalid or expired token'], 401);
@@ -301,6 +336,9 @@ final class V1Controller
         if ($uid !== null) {
             $user = (new UserRepository())->findById($uid);
             if ($user) {
+                if (((int) ($user['must_change_password'] ?? 0)) === 1) {
+                    Response::json(['ok' => false, 'error' => 'Password change required before API access'], 403);
+                }
                 return $user;
             }
         }
@@ -321,18 +359,15 @@ final class V1Controller
     private function storeCompanyExpense(int $companyId, array $user): never
     {
         $body = $this->jsonBody();
-        $title = trim((string) ($body['title'] ?? ''));
-        $category = trim((string) ($body['category'] ?? 'عمومی')) ?: 'عمومی';
+        $title = mb_substr(trim((string) ($body['title'] ?? '')), 0, 200);
+        $category = mb_substr(trim((string) ($body['category'] ?? 'عمومی')) ?: 'عمومی', 0, 80);
         $totalAmount = Jalali::parseAmount((string) ($body['total_amount'] ?? '0'));
         $date = Jalali::parseToGregorian((string) ($body['expense_date'] ?? ''), date('Y-m-d'));
         $notes = isset($body['notes']) ? trim((string) $body['notes']) : null;
 
         $members = (new CompanyRepository())->members($companyId);
         $validIds = array_map(static fn(array $m): int => (int) $m['id'], $members);
-
-        $participantIds = isset($body['participant_ids']) && is_array($body['participant_ids'])
-            ? array_values(array_intersect($validIds, array_map('intval', $body['participant_ids'])))
-            : $validIds;
+        $participantIds = $validIds;
 
         $rawPayments = (array) ($body['payments'] ?? []);
         $payments = [];
@@ -371,8 +406,8 @@ final class V1Controller
         $toId = $targetType === 'person' ? (int) ($body['to_user_id'] ?? 0) : null;
         $amount = Jalali::parseAmount((string) ($body['amount'] ?? '0'));
         $date = Jalali::parseToGregorian((string) ($body['deposit_date'] ?? ''), date('Y-m-d'));
-        $title = trim((string) ($body['title'] ?? ($targetType === 'person' ? 'واریز مستقیم' : 'واریز به حساب مشترک')));
-        $notes = isset($body['notes']) ? trim((string) $body['notes']) : null;
+        $title = mb_substr(trim((string) ($body['title'] ?? ($targetType === 'person' ? 'واریز مستقیم' : 'واریز به حساب مشترک'))), 0, 200);
+        $notes = isset($body['notes']) ? mb_substr(trim((string) $body['notes']), 0, 2000) : null;
 
         if (!in_array($fromId, $validIds, true) || $amount <= 0) {
             Response::json(['ok' => false, 'error' => 'Invalid deposit payload'], 422);

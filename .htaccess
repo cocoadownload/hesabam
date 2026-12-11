@@ -3,8 +3,8 @@
     RewriteEngine On
 
     # Block direct access to internal directories & dotfiles
-    RewriteRule ^(src|config|storage|database|bin|tests|\.git|\.agents|\.ai|\.junie)/ - [F,L]
-    RewriteRule ^(\.env|Dockerfile|docker-compose\.yml|AGENTS\.md|\.mcp\.json)$ - [F,L]
+    RewriteRule ^(src|config|storage|database|bin|tests|vendor|node_modules|skills|graphify-out|\.git|\.agents|\.ai|\.junie|\.idea|\.vscode|\.claude|\.cursor|\.codex|\.gemini|\.windsurf)/ - [F,L]
+    RewriteRule ^(\.env|Dockerfile|docker-compose.*\.yml|Makefile|composer\.(json|lock)|AGENTS\.md|CLAUDE\.md|GEMINI\.md|\.mcp\.json|\.gitignore|\.dockerignore|\.graphifyignore|README\.md)$ - [F,L]
 
     # Forward everything else into public/
     RewriteCond %{REQUEST_URI} !/public/

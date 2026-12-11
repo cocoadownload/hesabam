@@ -39,7 +39,7 @@ final class CompanyController
             Response::redirect('/groups');
         }
 
-        $name = trim((string) ($_POST['name'] ?? ''));
+        $name = mb_substr(trim((string) ($_POST['name'] ?? '')), 0, 160);
         $selectedTags = array_map('strval', (array) ($_POST['tags'] ?? []));
         $customTags = (string) ($_POST['custom_tags'] ?? '');
         $tags = CompanyRepository::normalizeTags($selectedTags, $customTags);
@@ -47,12 +47,12 @@ final class CompanyController
         if ($tags === [] && $rawGroupType !== '' && $rawGroupType !== 'گروه') {
             $tags = [$rawGroupType];
         }
-        $groupType = $tags[0] ?? 'گروه';
+        $groupType = mb_substr($tags[0] ?? 'گروه', 0, 60);
 
         $description = trim((string) ($_POST['description'] ?? ''));
         $userCur = (string) ($user['default_currency'] ?? 'تومان');
         $userCal = ($user['default_calendar'] ?? 'jalali') === 'gregorian' ? 'gregorian' : 'jalali';
-        $currency = trim((string) ($_POST['currency'] ?? $userCur)) ?: $userCur;
+        $currency = mb_substr(trim((string) ($_POST['currency'] ?? $userCur)) ?: $userCur, 0, 30);
         $calendar = ($_POST['calendar'] ?? $userCal) === 'gregorian' ? 'gregorian' : 'jalali';
 
         if ($name === '') {
@@ -186,7 +186,7 @@ final class CompanyController
         }
 
         if ($mode === 'new_user') {
-            $name = trim((string) ($_POST['name'] ?? ''));
+            $name = mb_substr(trim((string) ($_POST['name'] ?? '')), 0, 120);
             $username = strtolower(trim((string) ($_POST['username'] ?? '')));
             $email = strtolower(trim((string) ($_POST['email'] ?? '')));
             $password = (string) ($_POST['password'] ?? '');
@@ -197,6 +197,10 @@ final class CompanyController
             }
             if ($username !== '' && !Security::isValidUsername($username)) {
                 Response::flash('error', 'نام کاربری باید شامل حروف انگلیسی، عدد، نقطه یا خط تیره (حداقل ۳ کاراکتر) باشد.');
+                Response::redirect("/companies/{$companyId}/members");
+            }
+            if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                Response::flash('error', 'فرمت ایمیل معتبر نیست.');
                 Response::redirect("/companies/{$companyId}/members");
             }
             if ($username !== '' && $userRepo->findByUsername($username) !== null) {
@@ -282,7 +286,7 @@ final class CompanyController
             Response::redirect("/companies/{$companyId}/members");
         }
 
-        $name = trim((string) ($_POST['name'] ?? ''));
+        $name = mb_substr(trim((string) ($_POST['name'] ?? '')), 0, 160);
         $selectedTags = array_map('strval', (array) ($_POST['tags'] ?? []));
         $customTags = (string) ($_POST['custom_tags'] ?? '');
         $tags = CompanyRepository::normalizeTags($selectedTags, $customTags);
@@ -290,10 +294,10 @@ final class CompanyController
         if ($tags === [] && $rawGroupType !== '' && $rawGroupType !== 'گروه') {
             $tags = [$rawGroupType];
         }
-        $groupType = $tags[0] ?? 'گروه';
+        $groupType = mb_substr($tags[0] ?? 'گروه', 0, 60);
 
         $description = trim((string) ($_POST['description'] ?? ''));
-        $currency = trim((string) ($_POST['currency'] ?? 'تومان')) ?: 'تومان';
+        $currency = mb_substr(trim((string) ($_POST['currency'] ?? 'تومان')) ?: 'تومان', 0, 30);
         $calendar = ($_POST['calendar'] ?? 'jalali') === 'gregorian' ? 'gregorian' : 'jalali';
 
         if ($name === '') {
