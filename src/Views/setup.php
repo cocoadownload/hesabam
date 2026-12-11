@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+use Hesabam\Support\Response;
+use Hesabam\Support\Security;
+
+?>
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0f766e">
+    <title>نصب و راه‌اندازی حسابم</title>
+    <link rel="manifest" href="<?= Security::e(Response::url('/manifest.webmanifest')) ?>">
+    <link rel="icon" type="image/svg+xml" href="<?= Security::e(Response::url('/assets/icons/icon.svg')) ?>">
+    <link rel="icon" type="image/png" sizes="32x32" href="<?= Security::e(Response::url('/assets/icons/favicon-32.png')) ?>">
+    <link rel="apple-touch-icon" sizes="180x180" href="<?= Security::e(Response::url('/assets/icons/icon-180.png')) ?>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="<?= Security::e(Response::url('/assets/css/app.css')) ?>">
+</head>
+<body class="auth-body" data-base-path="<?= Security::e(Response::basePath()) ?>">
+<div class="setup-wrap">
+    <div class="card setup-card">
+        <div class="auth-header">
+            <img src="<?= Security::e(Response::url('/assets/icons/icon.svg')) ?>" alt="لوگوی حسابم" class="brand-logo lg">
+            <h1>راه‌اندازی اولیه حسابم</h1>
+            <p class="muted">نوع دیتابیس (MySQL یا PostgreSQL) را انتخاب کنید، اتصال را تست کنید و حساب کاربری خود را بسازید.</p>
+        </div>
+
+        <?php if (!empty($flashes)): ?>
+            <?php foreach ($flashes as $flash): ?>
+                <div class="alert alert-<?= Security::e($flash['type']) ?>"><?= Security::e($flash['message']) ?></div>
+            <?php endforeach; ?>
+        <?php endif; ?>
+
+        <form method="post" action="<?= Security::e(Response::url('/setup')) ?>" id="setupForm" class="stack-md">
+            <?= Security::csrfField() ?>
+
+            <section class="fieldset">
+                <h2>۱. تنظیمات دیتابیس</h2>
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="db_driver">نوع دیتابیس</label>
+                        <select name="db_driver" id="db_driver">
+                            <option value="pgsql" <?= $defaults['driver'] === 'pgsql' ? 'selected' : '' ?>>PostgreSQL</option>
+                            <option value="mysql" <?= $defaults['driver'] === 'mysql' ? 'selected' : '' ?>>MySQL / MariaDB</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="db_host">آدرس سرور (Host)</label>
+                        <input type="text" name="db_host" id="db_host" dir="ltr" value="<?= Security::e($defaults['host']) ?>" required>
+                        <small class="hint">در cPanel معمولاً <code>localhost</code> و در Docker مقدار <code>host.docker.internal</code> است.</small>
+                    </div>
+                    <div class="field">
+                        <label for="db_port">پورت</label>
+                        <input type="text" name="db_port" id="db_port" dir="ltr" value="<?= Security::e($defaults['port']) ?>" required>
+                    </div>
+                    <div class="field">
+                        <label for="db_name">نام دیتابیس</label>
+                        <input type="text" name="db_name" id="db_name" dir="ltr" value="<?= Security::e($defaults['name']) ?>" required>
+                    </div>
+                    <div class="field">
+                        <label for="db_user">نام کاربری دیتابیس</label>
+                        <input type="text" name="db_user" id="db_user" dir="ltr" value="<?= Security::e($defaults['user']) ?>" required>
+                    </div>
+                    <div class="field">
+                        <label for="db_pass">رمز عبور دیتابیس</label>
+                        <input type="password" name="db_pass" id="db_pass" dir="ltr" value="">
+                    </div>
+                </div>
+                <div class="row-actions">
+                    <button type="button" id="testDbBtn" class="btn btn-outline">تست اتصال به دیتابیس</button>
+                    <span id="testDbResult" class="muted"></span>
+                </div>
+            </section>
+
+            <section class="fieldset">
+                <h2>۲. حساب کاربری اصلی (مدیر)</h2>
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="admin_name">نام و نام خانوادگی</label>
+                        <input type="text" name="admin_name" id="admin_name" value="مدیر سیستم" required>
+                    </div>
+                    <div class="field">
+                        <label for="admin_username">نام کاربری</label>
+                        <input type="text" name="admin_username" id="admin_username" dir="ltr" value="admin" required>
+                    </div>
+                    <div class="field">
+                        <label for="admin_email">ایمیل (اختیاری)</label>
+                        <input type="email" name="admin_email" id="admin_email" dir="ltr">
+                    </div>
+                    <div class="field">
+                        <label for="admin_password">رمز عبور (حداقل ۴ کاراکتر)</label>
+                        <input type="password" name="admin_password" id="admin_password" dir="ltr" required minlength="4">
+                    </div>
+                </div>
+            </section>
+
+            <button type="submit" class="btn btn-primary btn-block">نصب، ساخت جدول‌ها و ورود به حساب شخصی</button>
+        </form>
+    </div>
+</div>
+<script src="<?= Security::e(Response::url('/assets/js/app.js')) ?>"></script>
+</body>
+</html>

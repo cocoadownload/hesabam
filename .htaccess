@@ -1,0 +1,12 @@
+# Fallback protection if the project root is uploaded directly into cPanel public_html/
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block direct access to internal directories & dotfiles
+    RewriteRule ^(src|config|storage|database|bin|tests|\.git|\.agents|\.ai|\.junie)/ - [F,L]
+    RewriteRule ^(\.env|Dockerfile|docker-compose\.yml|AGENTS\.md|\.mcp\.json)$ - [F,L]
+
+    # Forward everything else into public/
+    RewriteCond %{REQUEST_URI} !/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>

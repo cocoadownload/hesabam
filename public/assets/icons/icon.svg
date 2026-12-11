@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#14b8a6"/>
+      <stop offset="50%" stop-color="#0f766e"/>
+      <stop offset="100%" stop-color="#115e59"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.24" cy="0.18" r="0.78">
+      <stop offset="0%" stop-color="#99f6e4" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#0f766e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f0fdfa"/>
+    </linearGradient>
+    <linearGradient id="coin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="50%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Base rounded icon -->
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="116" fill="url(#glow)"/>
+
+  <!-- Back stacked card (shared/dongi accounts) -->
+  <rect x="128" y="96" width="272" height="232" rx="40" transform="rotate(-6 264 212)" fill="#5eead4" fill-opacity="0.28" stroke="#99f6e4" stroke-opacity="0.48" stroke-width="4"/>
+
+  <!-- Main wallet / ledger card -->
+  <rect x="96" y="134" width="320" height="270" rx="44" fill="url(#card)"/>
+
+  <!-- Clean geometric Persian 'ح' -->
+  <path d="M180 218 C196 196, 224 196, 246 212 L292 246 L214 246 C176 246, 152 270, 152 308 C152 346, 184 366, 236 366 L326 366" fill="none" stroke="#0f766e" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Subtle bottom-right mint accent line on card -->
+  <rect x="296" y="294" width="74" height="20" rx="10" fill="#14b8a6" fill-opacity="0.35"/>
+
+  <!-- Golden coin emblem -->
+  <circle cx="374" cy="158" r="56" fill="url(#coin)" stroke="#0f766e" stroke-width="12"/>
+  <circle cx="374" cy="158" r="34" fill="none" stroke="#ffffff" stroke-opacity="0.75" stroke-width="6"/>
+  <circle cx="374" cy="158" r="11" fill="#ffffff" fill-opacity="0.92"/>
+</svg>

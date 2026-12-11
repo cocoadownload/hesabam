@@ -1,0 +1,1 @@
+ALTER TABLE users ADD COLUMN must_change_password SMALLINT NOT NULL DEFAULT 0;

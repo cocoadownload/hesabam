@@ -1,0 +1,28 @@
+{
+  "name": "hesabam/hesabam",
+  "description": "Hesabam - Pure PHP 8.5 Personal Expense & Multi-Group Accounting (MySQL & PostgreSQL)",
+  "type": "project",
+  "license": "MIT",
+  "require": {
+    "php": "^8.5",
+    "ext-pdo": "*",
+    "ext-intl": "*",
+    "ext-mbstring": "*"
+  },
+  "autoload": {
+    "psr-4": {
+      "Hesabam\\": "src/"
+    }
+  },
+  "scripts": {
+    "docker:build": "docker compose build app",
+    "docker:up": "docker compose up -d --build app",
+    "docker:dev": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d app",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f app",
+    "lint": "docker compose exec -T app sh -c 'find src public tests bin config -name \"*.php\" -print0 | xargs -0 -n1 php -l'",
+    "test": "docker compose exec -T app php tests/run.php",
+    "migrate": "docker compose exec -T app php bin/migrate.php",
+    "graphify": "graphify update ."
+  }
+}

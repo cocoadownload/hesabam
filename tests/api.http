@@ -1,0 +1,67 @@
+### Health Check
+GET http://localhost:8080/api/v1/health
+Accept: application/json
+
+### Register New User
+POST http://localhost:8080/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "name": "سارا محمدی",
+  "username": "sara_m",
+  "email": "sara@example.com",
+  "password": "secret123",
+  "device_name": "phpstorm-http-client"
+}
+
+### Login (Mobile / API Token)
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "login": "admin",
+  "password": "your_password",
+  "device_name": "phpstorm-http-client"
+}
+
+> {%
+  if (response.body && response.body.token) {
+    client.global.set("auth_token", response.body.token);
+  }
+%}
+
+### Current User
+GET http://localhost:8080/api/v1/me
+Authorization: Bearer {{auth_token}}
+
+### List Personal Expenses
+GET http://localhost:8080/api/v1/personal-expenses
+Authorization: Bearer {{auth_token}}
+
+### Create Personal Expense
+POST http://localhost:8080/api/v1/personal-expenses
+Authorization: Bearer {{auth_token}}
+Content-Type: application/json
+
+{
+  "title": "قهوه و صبحانه",
+  "category": "خوراک و نوشیدنی",
+  "amount": 180000,
+  "expense_date": "1405/09/20"
+}
+
+### List Shared Groups / Companies / Dongi
+GET http://localhost:8080/api/v1/groups
+Authorization: Bearer {{auth_token}}
+
+### Create Shared Group (e.g., دُنگی سفر)
+POST http://localhost:8080/api/v1/groups
+Authorization: Bearer {{auth_token}}
+Content-Type: application/json
+
+{
+  "name": "سفر شمال",
+  "group_type": "دُنگی",
+  "currency": "تومان",
+  "calendar": "jalali"
+}

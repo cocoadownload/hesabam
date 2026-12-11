@@ -1,0 +1,69 @@
+# Git metadata
+.git
+.gitignore
+.gitattributes
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Runtime storage & installer output
+storage/*.php
+storage/*.log
+storage/sessions
+storage/cache
+storage/tmp
+
+# Dependencies
+vendor
+node_modules
+
+# AI assistants, agents, rules & knowledge graphs
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+CURSOR.md
+.cursorrules
+.windsurfrules
+.clinerules
+.agents
+.ai
+.junie
+.claude
+.cursor
+.codex
+.gemini
+.windsurf
+.mcp.json
+.graphifyignore
+graphify-out
+skills
+
+# IDEs & editors (PhpStorm / JetBrains, VS Code, etc.)
+.idea
+.vscode
+.fleet
+.zed
+.eclipse
+.settings
+.project
+.buildpath
+*.iml
+*.swp
+*.swo
+*~
+.phpactor.json
+.phpunit.result.cache
+
+# Local dev / docs / tests not needed inside production image
+docker-compose*.yml
+.dockerignore
+Makefile
+README.md
+tests
+
+# OS generated files
+.DS_Store
+Thumbs.db
+Desktop.ini

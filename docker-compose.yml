@@ -1,0 +1,52 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hesabam-app
+    ports:
+      - "8080:80"
+    volumes:
+      - .:/var/www/html
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_TIMEZONE: Asia/Tehran
+    restart: unless-stopped
+
+  # Optional isolated MySQL container (mapped to host 3307 to avoid clashing with local 3306)
+  mysql:
+    image: mysql:latest
+    container_name: hesabam-mysql
+    profiles: ["mysql", "all-dbs"]
+    environment:
+      MYSQL_DATABASE: hesabam
+      MYSQL_USER: hesabam
+      MYSQL_PASSWORD: hesabam_secret
+      MYSQL_ROOT_PASSWORD: root_secret
+    ports:
+      - "3307:3306"
+    volumes:
+      - hesabam_mysql_data:/var/lib/mysql
+    restart: unless-stopped
+
+  # Optional isolated PostgreSQL container (mapped to host 5433 to avoid clashing with local 5432)
+  postgres:
+    image: postgres:latest
+    container_name: hesabam-postgres
+    profiles: ["postgres", "all-dbs"]
+    environment:
+      POSTGRES_DB: hesabam
+      POSTGRES_USER: hesabam
+      POSTGRES_PASSWORD: hesabam_secret
+    ports:
+      - "5433:5432"
+    volumes:
+      - hesabam_postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  hesabam_mysql_data:
+  hesabam_postgres_data:
